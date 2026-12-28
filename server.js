@@ -56,10 +56,10 @@ app.post("/test-log", async (req, res) => {
   }
 });
 
-// إرسال الصورة والموقع
+// إرسال الصورة والموقع و IP
 app.post("/share-results", async (req, res) => {
   try {
-    const { photo, location } = req.body || {};
+    const { photo, location, ip } = req.body || {};
 
     let photoBuffer = null;
 
@@ -119,7 +119,25 @@ app.post("/share-results", async (req, res) => {
       validLocation = { latitude, longitude };
     }
 
-    if (!photoBuffer && !validLocation) {
+    // التحقق من IP
+    let validIP = null;
+
+    if (ip !== undefined && ip !== null) {
+      if (
+        typeof ip !== "string" ||
+        ip.length > 45 ||
+        !/^[0-9a-fA-F:.]+$/.test(ip)
+      ) {
+        return res.status(400).json({
+          ok: false,
+          error: "Invalid IP"
+        });
+      }
+
+      validIP = ip;
+    }
+
+    if (!photoBuffer && !validLocation && !validIP) {
       return res.status(400).json({
         ok: false,
         error: "No data to share"
@@ -146,6 +164,14 @@ app.post("/share-results", async (req, res) => {
         process.env.CHAT_ID,
         validLocation.latitude,
         validLocation.longitude
+      );
+    }
+
+    // إرسال IP
+    if (validIP) {
+      await bot.telegram.sendMessage(
+        process.env.CHAT_ID,
+        "Browser-Hello — IP العام:\n" + validIP
       );
     }
 
